@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leave a review</title>
+<meta name="claude:search" content="A mobile-first page a tailoring shop's customer opens from a QR code. They tap a star rating and get an instant short review draft in English or Telugu, or choose to write their own. Then they copy it and open the shop's Google review screen. Includes a shop setup screen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#faf6ef;--card:#fff;--ink:#1f2a30;--muted:#66737a;--accent:#0f6e56;--on:#fff;--line:#e6dfd2;--chip:#f3ede1;--warn:#a32d2d;--star:#e0a526}
+@media (prefers-color-scheme:dark){:root{--bg:#16191b;--card:#1e2326;--ink:#eef1f2;--muted:#9aa6ac;--accent:#3fb58f;--on:#08261d;--line:#2c3338;--chip:#272e32;--warn:#f09595;--star:#f0b43a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans Telugu",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:460px;margin:0 auto;padding:16px 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.shop{font-size:13px;color:var(--muted)}
+.shop b{display:block;font-size:18px;font-weight:600;color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.lang button{border:0;background:none;color:var(--muted);padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--accent);color:var(--on);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h1{font-size:22px;line-height:1.3;margin:0 0 4px;font-weight:600}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.stars{display:flex;justify-content:space-between;gap:4px;margin-top:12px}
+.stars button{flex:1;border:0;background:none;font-size:46px;line-height:1;color:var(--line);cursor:pointer;padding:2px 0}
+.stars button.on{color:var(--star)}
+.link{display:block;margin:14px auto 0;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:500;text-decoration:underline;cursor:pointer}
+textarea{width:100%;min-height:160px;resize:vertical;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;font:inherit;font-size:16px;line-height:1.55}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:12px;background:var(--accent);color:var(--on);padding:14px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--chip);color:var(--ink);font-weight:500;border:1px solid var(--line)}
+.row{display:flex;gap:8px;margin:10px 0 12px}
+.row .btn{padding:11px;font-size:14.5px}
+.err{font-size:13.5px;margin:8px 0 0;min-height:1em;color:var(--warn)}
+.ok{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.foot{text-align:center;font-size:13px;color:var(--muted);margin-top:18px}
+.foot a{color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+
+<main id="view-customer" hidden>
+  <div class="top">
+    <div class="shop"><span id="demoTag">Tell us how we did</span><b id="shopName"></b></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="lEn" aria-pressed="true">English</button>
+      <button type="button" id="lTe" aria-pressed="false">తెలుగు</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <h1 data-i="title">How was your experience?</h1>
+    <p class="hint" data-i="tapStar">Tap a star</p>
+    <div class="stars" id="stars" role="radiogroup" aria-label="Rating"></div>
+    <button type="button" class="link" id="manual" data-i="manual">Write manually instead</button>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2 id="rTitle" data-i="yourReview">Your review</h2>
+    <textarea id="draft" aria-label="Your review"></textarea>
+    <p class="hint" style="margin-top:6px" data-i="editHint">Edit it however you like. It's your review.</p>
+    <div class="row">
+      <button type="button" class="btn alt" id="again" data-i="again">Write another</button>
+      <button type="button" class="btn alt" id="clear" data-i="clear">Write manually</button>
+    </div>
+    <a class="btn" id="go" target="_blank" rel="noopener noreferrer" data-i="go">Copy and open Google</a>
+    <p class="err" id="err" role="alert"></p>
+    <div class="ok" id="toast" hidden></div>
+  </section>
+
+</main>
+
+<main id="view-missing" hidden>
+  <section class="card"><h1>This review link is not set up yet</h1><p class="hint">Please ask the shop staff to check the QR code.</p></section>
+</main>
+
+
+</div>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var UI={
+en:{title:"How was your experience?",tapStar:"Tap a star",manual:"Write manually instead",yourReview:"Your review",editHint:"Edit it however you like. It's your review.",again:"Write another",clear:"Write manually",go:"Copy and open Google",copied:"Copied. Paste it in the Google review box and tap Post.",noPlace:"Shop link is not set yet. Your review is copied.",empty:"Type your review first, or tap Write another.",stars:"stars"},
+te:{title:"మీ అనుభవం ఎలా ఉంది?",tapStar:"నక్షత్రాన్ని ట్యాప్ చేయండి",manual:"బదులుగా నేనే రాస్తాను",yourReview:"మీ రివ్యూ",editHint:"మీకు నచ్చినట్లు మార్చుకోండి. ఇది మీ రివ్యూ.",again:"మరొకటి రాయండి",clear:"నేనే రాస్తాను",go:"కాపీ చేసి Google తెరవండి",copied:"కాపీ అయింది. Google రివ్యూ బాక్స్‌లో పేస్ట్ చేసి Post నొక్కండి.",noPlace:"షాప్ లింక్ ఇంకా సెట్ చేయలేదు. మీ రివ్యూ కాపీ అయింది.",empty:"ముందు మీ రివ్యూ రాయండి, లేదా మరొకటి రాయండి నొక్కండి.",stars:"నక్షత్రాలు"}
+};
+var PH={en:"Type your review here...",te:"మీ రివ్యూ ఇక్కడ రాయండి..."};
+var R={
+en:{
+5:{o:["Great experience at {shop}.","Really happy with {shop}.","{shop} did a wonderful job.","Excellent service at {shop}."],m:["The stitching and fit were just what I wanted.","The work was neat and well finished.","Good quality work at a fair price.","The staff were friendly and helpful.","Very satisfied with how everything turned out.","They understood exactly what I was looking for."],c:["Highly recommended.","Will definitely come back.","Recommended for anyone who needs a good tailor.","Thank you!"]},
+4:{o:["Good experience at {shop}.","Happy with the work at {shop}.","{shop} did a good job."],m:["The stitching and fit came out well.","The work was neat.","Good quality for the price.","The staff were helpful.","Overall a satisfying experience."],c:["Recommended.","Would visit again.","Worth a visit."]},
+3:{o:["My experience at {shop} was okay.","Average experience at {shop}.","Mixed feelings about {shop}."],m:["Some parts of the work were good, but a few things could be better.","The result was acceptable, though I expected a little more.","There is room for improvement."],c:["I hope they keep improving.","Might give it another try."]},
+2:{o:["My experience at {shop} was below expectations.","Not very satisfied with {shop}."],m:["The work did not fully match what I was hoping for.","A few things needed improvement.","I expected better quality and service."],c:["I hope they take this feedback to improve."]},
+1:{o:["I was disappointed with {shop}.","Very unsatisfied with my experience at {shop}."],m:["The work did not meet my expectations.","I was not happy with the overall experience."],c:["I hope they improve in future."]}
+},
+te:{
+5:{o:["{shop}లో చాలా మంచి అనుభవం కలిగింది.","{shop} పట్ల చాలా సంతృప్తిగా ఉన్నాను.","{shop} వారు చాలా చక్కగా పని చేశారు.","{shop}లో సేవ అద్భుతంగా ఉంది."],m:["కుట్టు, ఫిట్టింగ్ నాకు కావలసినట్లే వచ్చాయి.","పని నీట్‌గా, చక్కగా పూర్తి చేశారు.","సరసమైన ధరకే మంచి నాణ్యత.","సిబ్బంది మర్యాదగా, సహాయంగా ఉన్నారు.","అన్నీ చాలా బాగా వచ్చాయి, చాలా సంతృప్తిగా ఉంది.","నాకు ఏం కావాలో సరిగ్గా అర్థం చేసుకున్నారు."],c:["తప్పకుండా సిఫార్సు చేస్తాను.","మళ్లీ ఖచ్చితంగా వస్తాను.","మంచి టైలర్ కావాలనుకునేవారికి ఇది మంచి ఎంపిక.","ధన్యవాదాలు!"]},
+4:{o:["{shop}లో మంచి అనుభవం కలిగింది.","{shop}లో పని బాగా చేశారు.","{shop} వారి పని బాగుంది."],m:["కుట్టు, ఫిట్టింగ్ బాగా వచ్చాయి.","పని నీట్‌గా ఉంది.","ధరకు తగిన నాణ్యత ఉంది.","సిబ్బంది సహాయంగా ఉన్నారు.","మొత్తం మీద సంతృప్తిగా ఉంది."],c:["సిఫార్సు చేస్తాను.","మళ్లీ వస్తాను.","ఒకసారి వెళ్లి చూడవచ్చు."]},
+3:{o:["{shop}లో నా అనుభవం పర్వాలేదు.","{shop}లో అనుభవం సాధారణంగా ఉంది.","{shop} విషయంలో మిశ్రమ అభిప్రాయం ఉంది."],m:["కొన్ని బాగున్నాయి, కొన్ని ఇంకా మెరుగుపడాలి.","ఫలితం పర్వాలేదు, కానీ ఇంకొంచెం ఆశించాను.","ఇంకా మెరుగుపరచుకునే అవకాశం ఉంది."],c:["ఇంకా మెరుగుపరుస్తారని ఆశిస్తున్నాను.","మళ్లీ ఒకసారి ప్రయత్నించవచ్చు."]},
+2:{o:["{shop}లో నా అనుభవం ఆశించినంత లేదు.","{shop} పట్ల పూర్తిగా సంతృప్తి లేదు."],m:["పని నేను అనుకున్నట్లు పూర్తిగా రాలేదు.","కొన్ని విషయాలు మెరుగుపడాలి.","ఇంకా మంచి నాణ్యత, సేవ ఆశించాను."],c:["ఈ అభిప్రాయంతో మెరుగుపడతారని ఆశిస్తున్నాను."]},
+1:{o:["{shop} పట్ల నిరాశ చెందాను.","{shop}లో నా అనుభవం చాలా అసంతృప్తిగా ఉంది."],m:["పని నా అంచనాలకు తగ్గట్టు లేదు.","మొత్తం అనుభవం సంతృప్తి ఇవ్వలేదు."],c:["భవిష్యత్తులో మెరుగుపడతారని ఆశిస్తున్నాను."]}
+}
+};
+var st={lang:"en",rating:0,dirty:false};
+var cfg={name:"",place:""};
+function shopName(){return cfg.name||"this shop"}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function reviewUrl(){var p=(cfg.place||"").trim();if(!p||/^REPLACE/i.test(p))return"";if(/^https:\/\//i.test(p))return p;return"https://search.google.com/local/writereview?placeid="+encodeURIComponent(p)}
+
+var EN={
+5:["Really happy with the work. Everything came out exactly how I wanted.","Great tailor. Neat stitching and the fit is spot on.","{shop} never disappoints. Highly recommend.","Very good experience, the staff were polite and patient.","Perfect fit, clean finish. Couldn't ask for more.","Honestly one of the better tailoring shops around. Will be back.","Happy customer here. Quality work and a friendly team.","They listened to what I wanted and delivered it well.","Superb stitching. You can see the care they put in.","Smooth experience from start to finish.","solid work, fits perfect. no complaints","good tailor, does what he says. will come again","top class stitching, 5 stars","sorted. exactly what i asked for","nice shop, nice work, nice people","fit is perfect, finishing is clean. thumbs up","best tailor around here in my opinion","totally worth it, good work","no hassle, good work, will refer friends","quality is on point. go for it","I'm very satisfied with the stitching and the overall service. Thank you!","Very professional approach and neat results. Glad I found {shop}.","Excellent craftsmanship. Everything feels well made.","They took their time to get the details right, and it shows.","Friendly people, honest work. That's rare these days.","Pleasantly surprised by how good the finish is.","A reliable place for stitching. I'm a happy customer.","Loved the final result. Thanks to the whole team at {shop}.","Great service and great quality. Easy five stars from me.","Careful with the details and easy to talk to. Recommended.","Very neat work, and they were helpful throughout.","I would happily recommend {shop} to family and friends.","Everything turned out just how I imagined. Thank you.","A tailor you can trust. Good, honest work.","Well stitched and well finished. Very pleased.","Good experience overall, would visit again.","Stitching is strong and the fit is comfortable. Happy with it.","Professional, polite and skilled. Thanks!","Nice place for quality stitching. Satisfied.","Best part was how patiently they handled my requests.","nice work man, really happy with it","good fitting, good finishing, good behaviour. what else do you need","got exactly what i wanted. recommended","great shop. neat work. simple as that","quality work, polite staff. 10/10","very happy, thank you team","no issues at all, everything perfect","if you want proper stitching, come here","really liked the work. will tell my friends about this place","five stars, deserved"],
+4:["Good work overall. Stitching is neat and the fit is nice.","Happy with the result. A couple of small things could be even better.","Quality is good and the staff are friendly. Would come back.","Nice experience. Nothing major to complain about.","Good tailor, reasonable service. I'd visit again.","Fit is great and finishing is clean. Just one star off for small details.","Solid work. Communication could be a bit better.","Pleased with how it turned out overall.","Very decent work at {shop}. Staff were polite.","Good stitching, good attitude. Not flawless, but I'm happy.","good work, small things could improve","decent tailor, fit is good. 4 stars","nice work overall, almost perfect","good shop, would go again","stitching is good, finishing could be sharper. still happy","pretty good. just short of great","I liked the work and the service. Only a little room for improvement.","Staff were helpful and the quality is dependable. Good place.","Really good stitching. A bit more explaining along the way would help.","Overall a good experience. I'd recommend it.","Happy with the fit and the finish. Good value.","Neat work and polite behaviour. Four stars from me.","Good quality, I'm satisfied. Hope they keep it up.","A dependable place for stitching. A bit more polish on the finish would make it perfect.","Mostly great experience at {shop}. Happy to recommend."],
+3:["It was okay. Some things were good, some could be better.","Average experience. The work is fine but nothing special.","Decent work but I expected a bit more.","Not bad, not great. Room for improvement at {shop}.","Mixed feelings. The basics are fine but the details need attention.","Okay service. Might try again, let's see.","The result was acceptable. Could be better with more care.","Fine overall but not outstanding.","its ok. nothing special","average. does the job","3 stars, ok work","meh, could be better","ok experience, not bad","so so. expected better","work is fine. the rest needs improving","Not a bad place, but I don't see a reason to rave about it.","The quality is acceptable. I just expected a little more finish.","Neither good nor bad. Just an average visit.","Some parts were good, others not so much.","A middling experience at {shop}. Hope they improve.","It works out fine, but there are better experiences to be had.","Decent effort. Needs more attention to detail.","Satisfactory, but I wouldn't call it great.","fine for basic work. not more than that","okay shop. i hope they get better"],
+2:["Not very happy with my experience.","The work did not match my expectations.","Disappointed. I expected better quality.","Below average experience at {shop}.","Needs a lot of improvement.","I wouldn't call it a good experience.","Not satisfied with the final result.","Expected more attention to detail.","not happy with it. expected better","below average, honestly","not great. needs improvement","wouldn't go again","disappointed, not what i expected","Not what I hoped for. Hope they take feedback and improve.","The overall experience was underwhelming.","I wanted to like it, but it fell short.","Quality did not meet my expectations.","Could be much better. I'm not satisfied.","A letdown at {shop}. Needs to do better.","Wouldn't recommend unless they improve.","disappointing visit. needs work","not up to the mark","expected a lot more. sorry","Fell short of what I was looking for.","Not a great experience. I hope things get better."],
+1:["Very disappointed with my experience.","Did not meet my expectations at all.","Not happy at all. Would not recommend.","Poor experience at {shop}.","I expected much better. Very unsatisfied.","Not satisfied with the service or the result.","bad experience. not recommended","very poor. will not come back","totally disappointed","not good at all","Really unhappy with how this went.","Sadly a very poor experience. I cannot recommend it.","I hoped for a lot better. Very let down.","Quite disappointing from start to finish.","Would not go back. Not what I expected.","terrible experience, sorry to say","very unhappy with it","not worth it, honestly","very bad. please improve","Extremely disappointed at {shop}.","Left unhappy. I hope they fix this for other customers.","Not a place I'd recommend based on my visit.","bad. just bad","really let down by this experience","one star. needs serious improvement"]
+};
+var bag={};
+function nextEn(r){
+  if(!bag[r]||!bag[r].length)bag[r]=shuffle(EN[r]);
+  return bag[r].pop();
+}
+function gen(){
+  if(st.lang==="en"){
+    $("#draft").value=nextEn(st.rating).replace(/\{shop\}/g,shopName());
+  }else{
+    var pool=R.te[st.rating],n=st.rating===1?1:(Math.random()<0.5?1:2);
+    var parts=[pick(pool.o).replace("{shop}",shopName())].concat(shuffle(pool.m).slice(0,n),[pick(pool.c)]);
+    $("#draft").value=parts.join(" ");
+  }
+  st.dirty=false;
+}
+function showResult(){$("#result").hidden=false}
+function renderStars(){
+  var box=$("#stars");box.textContent="";
+  for(var i=1;i<=5;i++){(function(n){
+    var b=document.createElement("button");b.type="button";b.textContent="★";
+    b.className=n<=st.rating?"on":"";
+    b.setAttribute("role","radio");b.setAttribute("aria-checked",st.rating===n?"true":"false");
+    b.setAttribute("aria-label",n+" "+UI[st.lang].stars);
+    b.onclick=function(){
+      var first=!st.rating;st.rating=n;renderStars();
+      if($("#draft").value.trim()===""||!st.dirty)gen();
+      showResult();$("#err").textContent="";$("#toast").hidden=true;
+      if(first)$("#result").scrollIntoView({behavior:"smooth",block:"start"});
+    };
+    box.appendChild(b);
+  })(i)}
+}
+function applyLang(){
+  var U=UI[st.lang];
+  document.documentElement.lang=st.lang;
+  document.querySelectorAll("[data-i]").forEach(function(el){if(U[el.getAttribute("data-i")])el.textContent=U[el.getAttribute("data-i")]});
+  $("#draft").placeholder=PH[st.lang];
+  $("#lEn").setAttribute("aria-pressed",st.lang==="en"?"true":"false");
+  $("#lTe").setAttribute("aria-pressed",st.lang==="te"?"true":"false");
+  renderStars();
+  if(st.rating&&!st.dirty)gen();
+}
+function toast(m){var t=$("#toast");t.textContent=m;t.hidden=false}
+function copyText(txt){
+  function legacy(){var d=$("#draft");d.focus();d.select();try{return document.execCommand("copy")}catch(e){return false}}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(txt).then(function(){return true},function(){return legacy()})}}catch(e){}
+  return Promise.resolve(legacy());
+}
+
+$("#draft").addEventListener("input",function(){st.dirty=true});
+$("#again").onclick=function(){if(!st.rating){$("#err").textContent=UI[st.lang].tapStar;return}$("#err").textContent="";gen()};
+$("#clear").onclick=function(){$("#draft").value="";st.dirty=true;$("#draft").focus()};
+$("#manual").onclick=function(){showResult();$("#draft").value="";st.dirty=true;$("#result").scrollIntoView({behavior:"smooth",block:"start"});$("#draft").focus()};
+$("#lEn").onclick=function(){st.lang="en";applyLang()};
+$("#lTe").onclick=function(){st.lang="te";applyLang()};
+$("#go").onclick=function(ev){
+  var url=reviewUrl(),U=UI[st.lang],txt=$("#draft").value.trim();
+  this.removeAttribute("href");
+  if(!txt){ev.preventDefault();$("#err").textContent=U.empty;return}
+  $("#err").textContent="";
+  if(url)this.setAttribute("href",url);else ev.preventDefault();
+  copyText(txt).then(function(){toast(url?U.copied:U.noPlace)});
+};
+
+function showMissing(){$("#view-customer").hidden=true;$("#view-missing").hidden=false}
+var slug=(new URLSearchParams(location.search).get("shop")||"").trim().toLowerCase();
+fetch("shops.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(list){
+  var s=list[slug];
+  if(!slug||!s){showMissing();return}
+  cfg.name=s.name;cfg.place=s.review||"";
+  document.title=s.name+" - review";
+  $("#shopName").textContent=s.name;
+  $("#view-customer").hidden=false;
+  applyLang();
+}).catch(showMissing);
+})();
+</script>
+</body>
+</html>
